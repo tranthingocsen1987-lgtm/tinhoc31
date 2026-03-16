@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kéo co Tri thức - Tin học 3</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700;900&display=swap');
+        
+        body {
+            font-family: 'Quicksand', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            background-color: #87ceeb;
+            user-select: none;
+            touch-action: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, rgba(30, 58, 138, 0.9), rgba(124, 58, 237, 0.9));
+            z-index: 100;
+            backdrop-filter: blur(8px);
+        }
+
+        .modal {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 40px;
+            text-align: center;
+            max-width: 550px;
+            width: 90%;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border: 8px solid #fff;
+        }
+
+        .game-title {
+            background: linear-gradient(to bottom, #1e40af, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 3.5rem;
+            line-height: 1;
+            margin-bottom: 0.5rem;
+        }
+
+        .btn-start {
+            background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+            color: white;
+            padding: 12px 45px;
+            border-radius: 100px;
+            font-weight: 900;
+            font-size: 1.5rem;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 6px 0 #14532d;
+            transition: all 0.1s;
+        }
+
+        .btn-start:active {
+            transform: translateY(3px);
+            box-shadow: 0 3px 0 #14532d;
+        }
+
+        .score-board {
+            position: absolute;
+            top: 15px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 8px 25px;
+            border-radius: 50px;
+            font-weight: 900;
+            display: flex;
+            gap: 25px;
+            font-size: 1.1rem;
+            z-index: 20;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border: 2px solid white;
+        }
+
+        #question-panel {
+            position: absolute;
+            bottom: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 25px;
+            box-shadow: 0 -5px 30px rgba(0,0,0,0.2);
+            width: 95%; 
+            max-width: 900px;
+            z-index: 10;
+            display: none;
+            border: 4px solid #fff;
+        }
+
+        .option-btn {
+            background: #f8fafc;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 700;
+            font-size: 1rem;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 50px;
+        }
+
+        .option-btn:hover:not(.disabled) {
+            background: #f0f9ff;
+            border-color: #3b82f6;
+            transform: translateY(-2px);
+        }
+
+        .correct-choice { background-color: #22c55e !important; color: white; border-color: #16a34a !important; }
+        .wrong-choice { background-color: #ef4444 !important; color: white; border-color: #dc2626 !important; }
+        .disabled { pointer-events: none; opacity: 0.7; }
+
+        #feedback-pop {
+            position: absolute;
+            top: 30%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 50;
+            font-size: 3rem;
+            font-weight: 900;
+            display: none;
+            text-shadow: 0 5px 10px rgba(0,0,0,0.2);
+            text-align: center;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="score-board">
+        <span style="color: #2563eb;">🔵 XANH: <span id="blue-score">0</span></span>
+        <span style="color: #dc2626;">🔴 ĐỎ: <span id="red-score">0</span></span>
+    </div>
+
+    <div id="feedback-pop"></div>
+
+    <div id="start-screen" class="overlay">
+        <div id="start-modal" class="modal">
+            <div class="text-6xl mb-4">🖥️</div>
+            <h1 class="game-title font-black italic">KÉO CO</h1>
+            <h2 class="text-2xl font-black text-slate-700 mb-6">TRI THỨC POWERPOINT</h2>
+            <p class="text-slate-500 font-bold mb-8">4 đấu 4 - Trả lời đúng nhận 20 điểm!</p>
+            <button class="btn-start" onclick="startGame()">BẮT ĐẦU</button>
+        </div>
+    </div>
+
+    <div id="question-panel">
+        <div class="flex justify-between items-center mb-3">
+            <span id="turn-indicator" class="px-4 py-1 rounded-full font-black text-xs uppercase"></span>
+            <span class="text-slate-400 font-bold text-xs uppercase">Câu hỏi <span id="q-number">1</span>/8</span>
+        </div>
+        <h2 id="question-text" class="text-xl font-extrabold text-slate-800 text-center mb-4 leading-tight"></h2>
+        <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+</div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    const questions = [
+        { q: "Để khởi động PowerPoint em làm thế nào?", a: ["Nháy đúp biểu tượng", "Nháy chuột trái 1 lần", "Nhấn phím Space", "Nháy chuột phải"], correct: 0 },
+        { q: "Để thêm trang mới (Slide) em chọn lệnh nào?", a: ["New Slide", "New File", "New Page", "New Project"], correct: 0 },
+        { q: "Muốn xóa một trang đã chọn, em dùng phím nào?", a: ["Phím Delete", "Phím Enter", "Phím Shift", "Phím Caps Lock"], correct: 0 },
+        { q: "Phím ESC dùng để làm gì khi đang trình chiếu?", a: ["Lưu bài", "Xóa trang", "Thoát trình chiếu", "Tạo trang mới"], correct: 2 },
+        { q: "Để tạo trang mới em vào thẻ lệnh nào?", a: ["Thẻ Home", "Thẻ Design", "Thẻ View", "Thẻ Insert"], correct: 0 },
+        { q: "Phần mềm Powerpoint còn gọi là gì?", a: ["Phần mềm soạn thảo", "Phần mềm trình chiếu", "Phần mềm bảng tính", "Phần mềm vẽ"], correct: 1 },
+        { q: "Để lưu bài trình chiếu em nhấn tổ hợp phím nào?", a: ["Ctrl + S", "Ctrl + V", "Ctrl + C", "Ctrl + P"], correct: 0 },
+        { q: "Để bắt đầu trình chiếu từ trang đầu em nhấn phím?", a: ["F1", "F5", "F10", "F12"], correct: 1 }
+    ];
+
+    let gameState = {
+        currentQ: 0,
+        ropeX: 0,
+        targetX: 0,
+        blueScore: 0,
+        redScore: 0,
+        turn: 'blue',
+        active: false,
+        shake: 0,
+        animId: null
+    };
+
+    function playSfx(freq, type = 'sine', duration = 0.2) {
+        try {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        } catch(e) {}
+    }
+
+    function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function drawHuman(x, y, color, side, pulling) {
+        ctx.save();
+        const tilt = pulling ? (side === 'L' ? -0.3 : 0.3) : (Math.sin(Date.now()/250) * 0.04);
+        const scale = 1.6;
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.rotate(tilt);
+
+        // Chân
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-8, -5, 6, 18);
+        ctx.fillRect(2, -5, 6, 18);
+
+        // Thân
+        ctx.fillStyle = color;
+        ctx.fillRect(-12, -38, 24, 35);
+
+        // Đầu
+        ctx.fillStyle = '#ffdbac';
+        ctx.beginPath();
+        ctx.arc(0, -52, 14, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Mắt (hướng về trung tâm)
+        ctx.fillStyle = 'white';
+        const eyePos = side === 'L' ? 4 : -4;
+        ctx.beginPath();
+        ctx.arc(eyePos, -54, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'black';
+        ctx.beginPath();
+        ctx.arc(eyePos + (side === 'L' ? 1 : -1), -54, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Tóc/Mũ
+        ctx.fillStyle = '#333';
+        ctx.beginPath();
+        ctx.arc(0, -56, 15, Math.PI, 0);
+        ctx.fill();
+
+        // Tay cầm dây
+        ctx.strokeStyle = '#ffdbac';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, -22);
+        ctx.lineTo(side === 'L' ? 30 : -30, -12);
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    function animate() {
+        if (!gameState.active) return;
+        
+        gameState.ropeX += (gameState.targetX - gameState.ropeX) * 0.08;
+        if (gameState.shake > 0) gameState.shake *= 0.9;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        // Bầu trời
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        skyGrad.addColorStop(0, '#7dd3fc');
+        skyGrad.addColorStop(1, '#bae6fd');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Đất/Cỏ
+        const groundY = canvas.height * 0.45;
+        
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.ellipse(canvas.width/2, groundY + 300, canvas.width * 1.2, 500, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const centerX = (canvas.width / 2) + gameState.ropeX + (Math.random() * gameState.shake);
+
+        // Dây thừng
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.moveTo(0, groundY - 12);
+        ctx.lineTo(canvas.width, groundY - 12);
+        ctx.stroke();
+
+        // Vạch đích
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+        ctx.fillRect(canvas.width/2 - 5, groundY - 80, 10, 140);
+
+        // Cờ hiệu
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.moveTo(centerX, groundY - 12);
+        ctx.lineTo(centerX - 25, groundY - 60);
+        ctx.lineTo(centerX + 25, groundY - 60);
+        ctx.fill();
+
+        // Vẽ 2 đội
+        const isPulling = Math.abs(gameState.targetX - gameState.ropeX) > 1;
+        const spacing = 110;
+        for(let i=0; i<4; i++) {
+            drawHuman(centerX - 150 - (i * spacing), groundY, '#2563eb', 'L', isPulling);
+            drawHuman(centerX + 150 + (i * spacing), groundY, '#dc2626', 'R', isPulling);
+        }
+
+        gameState.animId = requestAnimationFrame(animate);
+    }
+
+    function startGame() {
+        gameState.active = true;
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('question-panel').style.display = 'block';
+        
+        // Reset state
+        gameState.currentQ = 0;
+        gameState.ropeX = 0;
+        gameState.targetX = 0;
+        gameState.blueScore = 0;
+        gameState.redScore = 0;
+        gameState.turn = 'blue';
+        
+        updateScoreUI();
+        showQuestion();
+        
+        if (!gameState.animId) animate();
+    }
+
+    function showQuestion() {
+        if (gameState.currentQ >= questions.length) {
+            endGame();
+            return;
+        }
+
+        const q = questions[gameState.currentQ];
+        const indicator = document.getElementById('turn-indicator');
+        const qText = document.getElementById('question-text');
+        const container = document.getElementById('options-container');
+        document.getElementById('q-number').innerText = gameState.currentQ + 1;
+
+        if (gameState.turn === 'blue') {
+            indicator.innerText = "Lượt Đội Xanh 🔵";
+            indicator.className = "px-4 py-1 rounded-full font-black text-xs uppercase bg-blue-600 text-white shadow-md";
+        } else {
+            indicator.innerText = "Lượt Đội Đỏ 🔴";
+            indicator.className = "px-4 py-1 rounded-full font-black text-xs uppercase bg-red-600 text-white shadow-md";
+        }
+
+        qText.innerText = q.q;
+        container.innerHTML = '';
+
+        q.a.forEach((opt, i) => {
+            const btn = document.createElement('div');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => handleAnswer(i);
+            container.appendChild(btn);
+        });
+    }
+
+    function handleAnswer(idx) {
+        const q = questions[gameState.currentQ];
+        const buttons = document.querySelectorAll('.option-btn');
+        const feedback = document.getElementById('feedback-pop');
+        
+        buttons.forEach(b => b.classList.add('disabled'));
+
+        if (idx === q.correct) {
+            playSfx(880, 'sine', 0.3);
+            buttons[idx].classList.add('correct-choice');
+            feedback.innerText = "TUYỆT VỜI! +20đ 💥";
+            feedback.style.color = "#16a34a";
+            gameState.shake = 20;
+            
+            if (gameState.turn === 'blue') {
+                gameState.targetX -= 180;
+                gameState.blueScore += 20;
+            } else {
+                gameState.targetX += 180;
+                gameState.redScore += 20;
+            }
+        } else {
+            playSfx(150, 'sawtooth', 0.4);
+            buttons[idx].classList.add('wrong-choice');
+            buttons[q.correct].classList.add('correct-choice');
+            feedback.innerText = "TIẾC QUÁ! 💨";
+            feedback.style.color = "#dc2626";
+        }
+
+        feedback.style.display = 'block';
+        updateScoreUI();
+        
+        setTimeout(() => {
+            feedback.style.display = 'none';
+            gameState.currentQ++;
+            gameState.turn = (gameState.turn === 'blue') ? 'red' : 'blue';
+            showQuestion();
+        }, 1800);
+    }
+
+    function updateScoreUI() {
+        document.getElementById('blue-score').innerText = gameState.blueScore;
+        document.getElementById('red-score').innerText = gameState.redScore;
+    }
+
+    function endGame() {
+        gameState.active = false;
+        if (gameState.animId) {
+            cancelAnimationFrame(gameState.animId);
+            gameState.animId = null;
+        }
+
+        let winnerMsg = "";
+        let colorClass = "";
+        
+        if (gameState.blueScore > gameState.redScore) {
+            winnerMsg = "ĐỘI XANH THẮNG CUỘC!";
+            colorClass = "text-blue-600";
+        } else if (gameState.redScore > gameState.blueScore) {
+            winnerMsg = "ĐỘI ĐỎ THẮNG CUỘC!";
+            colorClass = "text-red-600";
+        } else {
+            winnerMsg = "KẾT QUẢ BẤT PHÂN THẮNG BẠI!";
+            colorClass = "text-slate-600";
+        }
+
+        const startScreen = document.getElementById('start-screen');
+        const modal = document.getElementById('start-modal');
+        
+        startScreen.style.display = 'flex';
+        modal.innerHTML = `
+            <div class="text-7xl mb-4">👑</div>
+            <h1 class="text-3xl font-black mb-4 ${colorClass}">${winnerMsg}</h1>
+            <p class="text-xl font-bold text-slate-500 mb-8">Điểm số cuối cùng: ${gameState.blueScore} - ${gameState.redScore}</p>
+            <button class="btn-start" onclick="resetAndRestart()">THỬ THÁCH LẠI</button>
+        `;
+        document.getElementById('question-panel').style.display = 'none';
+    }
+
+    function resetAndRestart() {
+        // Khôi phục giao diện modal ban đầu
+        const modal = document.getElementById('start-modal');
+        modal.innerHTML = `
+            <div class="text-6xl mb-4">🖥️</div>
+            <h1 class="game-title font-black italic">KÉO CO</h1>
+            <h2 class="text-2xl font-black text-slate-700 mb-6">TRI THỨC POWERPOINT</h2>
+            <p class="text-slate-500 font-bold mb-8">4 đấu 4 - Trả lời đúng nhận 20 điểm!</p>
+            <button class="btn-start" onclick="startGame()">BẮT ĐẦU</button>
+        `;
+        startGame();
+    }
+</script>
+</body>
+</html>
